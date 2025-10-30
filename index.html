@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Ventas - Loterías Premium</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.js"></script>
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+
+    <!-- Offline Indicator -->
+    <div class="offline-indicator" id="offlineIndicator">
+        <i class="bi bi-wifi-off me-2"></i>Modo offline - Los cambios se sincronizarán cuando vuelva la conexión
+    </div>
+
+    <!-- Backup Status -->
+    <div class="backup-status" id="backupStatus">
+        <i class="bi bi-cloud-check me-1"></i>Copia de seguridad realizada
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="bi bi-dice-5-fill me-2"></i>
+                Sistema de Loterías Premium
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <!-- Menú de Usuario Actualizado -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i>
+                            <span id="currentUser">Banca01</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li id="loginMenuItem">
+                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#authModal">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
+                                </a>
+                            </li>
+                            <li id="profileSettings" style="display: none;">
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-person me-2"></i>Mi Perfil
+                                </a>
+                            </li>
+                            <li id="changePassword" style="display: none;">
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-key me-2"></i>Cambiar Contraseña
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider" id="logoutDivider" style="display: none;"></li>
+                            <li id="logout" style="display: none;">
+                                <a class="dropdown-item text-danger" href="#">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link position-relative" href="#" id="notificationsToggle">
+                            <i class="bi bi-bell me-1"></i>Notificaciones
+                            <span class="notification-badge" id="notificationBadge">3</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="themeToggle">
+                            <i class="bi bi-moon-stars me-1"></i>Tema
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container-fluid mt-4">
+        <!-- Stats Cards -->
+        <section class="row mb-4 fade-in" aria-label="Estadísticas del día">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card gradient-primary">
+                    <div class="stats-icon">
+                        <i class="bi bi-cash-coin"></i>
+                    </div>
+                    <div class="stats-content">
+                        <h3 id="todaySales">$0.00</h3>
+                        <p>Ventas de hoy</p>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="todaySalesProgress"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card gradient-success">
+                    <div class="stats-icon">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div class="stats-content">
+                        <h3 id="todayTickets">0</h3>
+                        <p>Tickets de hoy</p>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="todayTicketsProgress"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card gradient-info">
+                    <div class="stats-icon">
+                        <i class="bi bi-calendar-week"></i>
+                    </div>
+                    <div class="stats-content">
+                        <h3 id="weekSales">$0.00</h3>
+                        <p>Ventas de la semana</p>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="weekSalesProgress"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card gradient-warning">
+                    <div class="stats-icon">
+                        <i class="bi bi-calendar-month"></i>
+                    </div>
+                    <div class="stats-content">
+                        <h3 id="monthSales">$0.00</h3>
+                        <p>Ventas del mes</p>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="monthSalesProgress"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav>
+            <ul class="nav nav-tabs nav-tabs-modern" id="mainTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="vender-tab" data-bs-toggle="tab" data-bs-target="#vender" type="button" role="tab">
+                        <i class="bi bi-cart-plus me-2"></i>Vender
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="historial-tab" data-bs-toggle="tab" data-bs-target="#historial" type="button" role="tab">
+                        <i class="bi bi-clock-history me-2"></i>Historial
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="cuadre-tab" data-bs-toggle="tab" data-bs-target="#cuadre" type="button" role="tab">
+                        <i class="bi bi-calculator me-2"></i>Cuadre
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="estadisticas-tab" data-bs-toggle="tab" data-bs-target="#estadisticas" type="button" role="tab">
+                        <i class="bi bi-graph-up me-2"></i>Estadísticas
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="configuracion-tab" data-bs-toggle="tab" data-bs-target="#configuracion" type="button" role="tab">
+                        <i class="bi bi-gear me-2"></i>Configuración
+                        <i class="bi bi-lock-fill ms-1" id="configLockIcon"></i>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Tab Content -->
+        <div class="tab-content mt-4" id="mainTabContent">
+            <!-- Vender Tab -->
+            <div class="tab-pane fade show active" id="vender" role="tabpanel">
+                <div class="row">
+                    <!-- Nueva Jugada -->
+                    <div class="col-xl-8 col-lg-7 mb-4">
+                        <div class="card modern-card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-plus-circle me-2"></i>Nueva Jugada
+                                </h5>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="soundToggle" checked>
+                                    <label class="form-check-label text-white" for="soundToggle">Sonido</label>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <!-- Bet Type Toggle -->
+                                <div class="mb-3">
+                                    <label class="form-label">Tipo de Jugada</label>
+                                    <div class="bet-type-toggle">
+                                        <button class="bet-type-btn active" data-type="simple">
+                                            <i class="bi bi-1-circle me-1"></i>Simple
+                                        </button>
+                                        <button class="bet-type-btn" data-type="pale">
+                                            <i class="bi bi-2-circle me-1"></i>Pale
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3">
+                                    <!-- Number Input -->
+                                    <div class="col-md-4">
+                                        <label class="form-label">Número (1-2 dígitos)</label>
+                                        
+                                        <!-- Simple Number Input -->
+                                        <div id="simple_number_input">
+                                            <div class="input-group">
+                                                <span class="input-group-text">
+                                                    <i class="bi bi-hash"></i>
+                                                </span>
+                                                <input type="tel" class="form-control numeric-input" id="n_numero" 
+                                                       maxlength="2" placeholder="00" inputmode="numeric" 
+                                                       pattern="[0-9]*" autocomplete="off">
+                                            </div>
+                                            <div id="number_limit_indicator" class="limit-indicator mt-1"></div>
+                                        </div>
+
+                                        <!-- Pale Number Input -->
+                                        <div id="pale_number_input" style="display: none;">
+                                            <div class="pale-inputs mb-2">
+                                                <div class="input-group mb-2">
+                                                    <span class="input-group-text">1°</span>
+                                                    <input type="tel" class="form-control numeric-input" id="n_numero1" 
+                                                           maxlength="2" placeholder="00" inputmode="numeric">
+                                                </div>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">2°</span>
+                                                    <input type="tel" class="form-control numeric-input" id="n_numero2" 
+                                                           maxlength="2" placeholder="00" inputmode="numeric">
+                                                </div>
+                                            </div>
+                                            <div id="pale_limit_indicator" class="limit-indicator"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Lottery Selection -->
+                                    <div class="col-md-4">
+                                        <label class="form-label">Lotería</label>
+                                        <div class="lottery-selection-container">
+                                            <div class="form-select lottery-selection-toggle" id="n_loteria_toggle">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span id="selected_loteria_text">Seleccionar lotería</span>
+                                                    <i class="bi bi-chevron-down"></i>
+                                                </div>
+                                            </div>
+                                            <div class="lottery-selection-dropdown" id="lottery_dropdown">
+                                                <div class="lottery-selection-summary">
+                                                    <span>Seleccionar todas</span>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" id="select_all_loterias">
+                                                        Todas
+                                                    </button>
+                                                </div>
+                                                <div id="lottery_checkboxes"></div>
+                                            </div>
+                                            <div class="selected-lotteries-display" id="selected_loterias_display"></div>
+                                            <div id="lottery_closed_indicator" class="lottery-closed-indicator"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Value Input -->
+                                    <div class="col-md-2">
+                                        <label class="form-label">Valor</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">$</span>
+                                            <input type="tel" class="form-control value-input" id="n_valor" 
+                                                   min="0" step="0.01" value="1" inputmode="decimal">
+                                        </div>
+                                    </div>
+
+                                    <!-- Add Button -->
+                                    <div class="col-md-2 d-flex align-items-end">
+                                        <button class="btn btn-primary w-100 btn-add-entry" id="add_entry">
+                                            <i class="bi bi-plus-circle me-1"></i>Agregar
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Virtual Keypad -->
+                                <div class="mt-3" id="keypad_container">
+                                    <small class="text-muted">Teclado numérico:</small>
+                                    <div class="numeric-keypad" id="quickNumbers">
+                                        <button class="keypad-btn" data-value="1">1</button>
+                                        <button class="keypad-btn" data-value="2">2</button>
+                                        <button class="keypad-btn" data-value="3">3</button>
+                                        <button class="keypad-btn" data-value="4">4</button>
+                                        <button class="keypad-btn" data-value="5">5</button>
+                                        <button class="keypad-btn" data-value="6">6</button>
+                                        <button class="keypad-btn" data-value="7">7</button>
+                                        <button class="keypad-btn" data-value="8">8</button>
+                                        <button class="keypad-btn" data-value="9">9</button>
+                                        <button class="keypad-btn clear" data-action="clear">
+                                            <i class="bi bi-backspace"></i> Limpiar
+                                        </button>
+                                        <button class="keypad-btn" data-value="0">0</button>
+                                        <button class="keypad-btn enter" data-action="enter">
+                                            <i class="bi bi-check"></i> Enter
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Favorites -->
+                                <div class="favorites-container mt-3">
+                                    <small class="text-muted">Números favoritos:</small>
+                                    <div id="favoritesList" class="mt-2"></div>
+                                    <button class="btn btn-sm btn-outline-warning mt-2" id="add_to_favorites">
+                                        <i class="bi bi-star me-1"></i>Agregar a favoritos
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Current Ticket -->
+                    <div class="col-xl-4 col-lg-5 mb-4">
+                        <div class="card modern-card">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-receipt me-2"></i>Ticket Actual
+                                </h6>
+                                <div class="ticket-summary">
+                                    <span class="badge bg-primary" id="entries_count">0 jugadas</span>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="ticket-section">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm ticket-table mb-0" id="entries_table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Núm.</th>
+                                                    <th>Lotería</th>
+                                                    <th>Valor</th>
+                                                    <th width="50"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <div class="ticket-footer p-3 border-top">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <strong>Total:</strong>
+                                        <span class="ticket-total">$<span id="current_total">0.00</span></span>
+                                    </div>
+                                    
+                                    <div class="ticket-actions d-grid gap-2">
+                                        <button class="btn btn-success" id="finalize_ticket">
+                                            <i class="bi bi-check-circle me-1"></i>Guardar e Imprimir
+                                        </button>
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <button class="btn btn-outline-secondary btn-sm w-100" id="save_draft">
+                                                    <i class="bi bi-save me-1"></i>Borrador
+                                                </button>
+                                            </div>
+                                            <div class="col-6">
+                                                <button class="btn btn-outline-info btn-sm w-100" id="load_draft">
+                                                    <i class="bi bi-folder-open me-1"></i>Cargar
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-outline-danger btn-sm" id="clear_entries">
+                                            <i class="bi bi-trash me-1"></i>Limpiar todo
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial Tab -->
+            <div class="tab-pane fade" id="historial" role="tabpanel">
+                <div class="card modern-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-clock-history me-2"></i>Historial de Ventas
+                        </h5>
+                        <div class="header-actions">
+                            <button class="btn btn-sm btn-outline-primary" id="refresh_history">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success" id="export_history">
+                                <i class="bi bi-download"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Filters -->
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Fecha</label>
+                                <input type="date" class="form-control" id="filter_date">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Lotería</label>
+                                <select class="form-select" id="filter_loteria">
+                                    <option value="">Todas</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Buscar</label>
+                                <div class="search-container">
+                                    <input type="text" class="form-control search-input" id="historySearch" 
+                                           placeholder="Buscar ticket, número...">
+                                    <i class="bi bi-search search-icon"></i>
+                                </div>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button class="btn btn-primary w-100" id="apply_filter">
+                                    <i class="bi bi-funnel"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- History List -->
+                        <div id="history_list" class="history-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cuadre Tab -->
+            <div class="tab-pane fade" id="cuadre" role="tabpanel">
+                <div class="card modern-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-calculator me-2"></i>Cuadre de Ventas
+                        </h5>
+                        <div class="header-actions">
+                            <button class="btn btn-sm btn-outline-primary" id="refresh_balance">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success" id="export_balance">
+                                <i class="bi bi-download"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Date Range -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Fecha de inicio</label>
+                                <input type="date" class="form-control" id="balance_start_date">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Fecha de fin</label>
+                                <input type="date" class="form-control" id="balance_end_date">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button class="btn btn-primary w-100" id="calculate_balance">
+                                    <i class="bi bi-calculator me-1"></i>Calcular
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Balance Cards -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <div class="balance-card gradient-primary">
+                                    <div class="balance-icon">
+                                        <i class="bi bi-cash-stack"></i>
+                                    </div>
+                                    <div class="balance-content">
+                                        <h3 id="balance_total">$0.00</h3>
+                                        <p>Total de Ventas</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="balance-card gradient-success">
+                                    <div class="balance-icon">
+                                        <i class="bi bi-receipt-cutoff"></i>
+                                    </div>
+                                    <div class="balance-content">
+                                        <h3 id="balance_tickets">0</h3>
+                                        <p>Total de Tickets</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="balance-card gradient-danger">
+                                    <div class="balance-icon">
+                                        <i class="bi bi-trash"></i>
+                                    </div>
+                                    <div class="balance-content">
+                                        <h3 id="balance_deleted">0</h3>
+                                        <p>Tickets Eliminados</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Balance Table -->
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="balance_table">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Ventas</th>
+                                        <th>Tickets</th>
+                                        <th>Eliminados</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estadísticas Tab -->
+            <div class="tab-pane fade" id="estadisticas" role="tabpanel">
+                <div class="card modern-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up me-2"></i>Estadísticas de Ventas
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Period Selection -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Período</label>
+                                <select class="form-select" id="stats_period">
+                                    <option value="today">Hoy</option>
+                                    <option value="week">Esta semana</option>
+                                    <option value="month">Este mes</option>
+                                    <option value="year">Este año</option>
+                                    <option value="custom">Personalizado</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4" id="custom_dates" style="display: none;">
+                                <label class="form-label">Fecha</label>
+                                <input type="date" class="form-control" id="stats_custom_date">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button class="btn btn-primary w-100" id="generate_stats">
+                                    <i class="bi bi-bar-chart me-1"></i>Generar
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <!-- Top Numbers -->
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Números más vendidos</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="top_numbers"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Top Lotteries -->
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Loterías más populares</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="top_loterias"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sales Chart -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Gráfico de Ventas</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="salesChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración Tab -->
+            <div class="tab-pane fade" id="configuracion" role="tabpanel">
+                <!-- Protected Content -->
+                <div id="configProtectedContent" class="config-protected">
+                    <div class="config-locked">
+                        <i class="bi bi-lock-fill"></i>
+                        <h4>Acceso Restringido</h4>
+                        <p>Esta sección requiere autenticación para acceder.</p>
+                        <button class="btn btn-primary" id="loginFromConfig">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesión
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Config Content -->
+                <div id="configContent" style="display: none;">
+                    <div class="card modern-card">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="bi bi-gear me-2"></i>Configuración del Sistema
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Config content will be loaded here -->
+                            <div id="configTabsContainer">
+                                <!-- Configuration tabs and content will be dynamically loaded -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+  <!-- Authentication Modal -->
+<div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="authModalLabel">
+                    <i class="bi bi-shield-lock me-2"></i>Acceso al Sistema
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Usuario</label>
+                        <input type="text" class="form-control" id="username" required autocomplete="username">
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control" id="password" required autocomplete="current-password">
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe">
+                        <label class="form-check-label" for="rememberMe">Recordar sesión</label>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+    <!-- Theme Toggle Button -->
+    <button class="btn btn-primary theme-toggle" id="themeToggleBtn">
+        <i class="bi bi-moon-stars-fill"></i>
+    </button>
+
+        <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
